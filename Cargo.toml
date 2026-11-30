@@ -52,7 +52,7 @@ tree-sitter-scala = "0.26"
 tree-sitter-zig = "1.0"
 crossterm = "0.29"
 ratatui = "0.30"
-ansi-to-tui = "8.0.1"
+ansi-to-tui = "9.0.0"
 rusqlite = { version = "0.43", features = ["bundled"] }
 anyhow = "1.0"
 thiserror = "2.0"
