@@ -31,6 +31,7 @@ impl LanguageExtractor for CSharpExtractor {
     fn comment_query(&self) -> &str {
         "
             (comment) @comment
+            (documentation_comment) @comment
         "
     }
 
