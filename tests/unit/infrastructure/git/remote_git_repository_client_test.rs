@@ -5,6 +5,11 @@ mod tests {
     use gittype::infrastructure::git::{GitRepositoryRefParser, RemoteGitRepositoryClient};
 
     #[test]
+    fn test_libgit2_supports_https_clone_urls() {
+        assert!(git2::Version::get().https());
+    }
+
+    #[test]
     fn test_is_repository_complete_without_git_dir() {
         let temp_dir = tempfile::TempDir::new().unwrap();
         let client = RemoteGitRepositoryClient::new();
