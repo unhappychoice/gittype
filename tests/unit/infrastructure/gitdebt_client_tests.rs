@@ -1,10 +1,8 @@
-use gittype::infrastructure::http::oss_insight_client::{
-    OssInsightClient, OssInsightClientInterface,
-};
+use gittype::infrastructure::http::gitdebt_client::{GitdebtClient, GitdebtClientInterface};
 
 #[tokio::test]
 async fn fetch_trending_repositories_returns_empty_mock_data() {
-    let client = OssInsightClient::new();
+    let client = GitdebtClient::new();
 
     let repositories = client
         .fetch_trending_repositories(Some("rust"), "weekly")
@@ -16,19 +14,18 @@ async fn fetch_trending_repositories_returns_empty_mock_data() {
 
 #[tokio::test]
 async fn trait_fetch_trending_repositories_uses_mock_data() {
-    let client = OssInsightClient::new();
+    let client = GitdebtClient::new();
 
-    let repositories =
-        OssInsightClientInterface::fetch_trending_repositories(&client, None, "daily")
-            .await
-            .unwrap();
+    let repositories = GitdebtClientInterface::fetch_trending_repositories(&client, None, "daily")
+        .await
+        .unwrap();
 
     assert!(repositories.is_empty());
 }
 
 #[tokio::test]
 async fn default_constructs_a_usable_client() {
-    let client: OssInsightClient = Default::default();
+    let client: GitdebtClient = Default::default();
 
     let repositories = client
         .fetch_trending_repositories(None, "monthly")

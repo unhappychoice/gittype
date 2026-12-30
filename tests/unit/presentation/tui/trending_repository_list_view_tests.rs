@@ -15,18 +15,12 @@ fn default_colors() -> Colors {
     Colors::new(ColorScheme::from_theme_file(&theme, &ColorMode::Dark))
 }
 
-fn repository(
-    repo_name: &str,
-    primary_language: Option<&str>,
-    description: Option<&str>,
-) -> TrendingRepositoryInfo {
+fn repository(repo_name: &str, primary_language: Option<&str>) -> TrendingRepositoryInfo {
     TrendingRepositoryInfo {
         repo_name: repo_name.to_string(),
         primary_language: primary_language.map(str::to_string),
-        description: description.map(str::to_string),
-        stars: "100".to_string(),
-        forks: "10".to_string(),
-        total_score: "200".to_string(),
+        stars: 100,
+        stars_gained: 10,
     }
 }
 
@@ -52,9 +46,8 @@ fn render_truncates_long_fields_and_uses_missing_value_fallbacks() {
         repository(
             "owner/repository-name-that-is-far-longer-than-the-column",
             Some("Rust"),
-            Some("A description that is intentionally longer than the list view allows"),
         ),
-        repository("owner/no-metadata", None, None),
+        repository("owner/no-metadata", None),
     ];
 
     terminal
@@ -72,7 +65,6 @@ fn render_truncates_long_fields_and_uses_missing_value_fallbacks() {
     let text = buffer_text(terminal.backend().buffer());
 
     assert!(text.contains("owner/repository-name-that-is-fa..."));
-    assert!(text.contains("A description that is intentionally longer than..."));
     assert!(text.contains("(Unknown)"));
-    assert!(text.contains("No description"));
+    assert!(text.contains("100 stars (+10)"));
 }

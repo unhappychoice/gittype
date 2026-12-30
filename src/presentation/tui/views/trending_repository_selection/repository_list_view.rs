@@ -23,7 +23,6 @@ impl RepositoryListView {
             .enumerate()
             .map(|(i, repo)| {
                 let language = repo.primary_language.as_deref().unwrap_or("Unknown");
-                let description = repo.description.as_deref().unwrap_or("No description");
 
                 // Truncate repository name if too long (safe for UTF-8)
                 let truncated_repo_name = if repo.repo_name.chars().count() > 35 {
@@ -31,14 +30,6 @@ impl RepositoryListView {
                     format!("{}...", truncated)
                 } else {
                     repo.repo_name.clone()
-                };
-
-                // Truncate description if too long (safe for UTF-8)
-                let truncated_desc = if description.chars().count() > 50 {
-                    let truncated: String = description.chars().take(47).collect();
-                    format!("{}...", truncated)
-                } else {
-                    description.to_string()
                 };
 
                 let line_spans = vec![
@@ -56,7 +47,10 @@ impl RepositoryListView {
                         format!("{:>12} ", format!("({})", language)),
                         Style::default().fg(colors.success()),
                     ),
-                    Span::styled(truncated_desc, Style::default().fg(colors.text_secondary())),
+                    Span::styled(
+                        format!("{} stars (+{})", repo.stars, repo.stars_gained),
+                        Style::default().fg(colors.text_secondary()),
+                    ),
                 ];
 
                 ListItem::new(Line::from(line_spans))

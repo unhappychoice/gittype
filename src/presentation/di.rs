@@ -17,8 +17,8 @@ use crate::domain::services::version_service::VersionService;
 use crate::domain::stores::{ChallengeStore, RepositoryStore, SessionStore};
 use crate::infrastructure::database::daos::{ChallengeDao, RepositoryDao, SessionDao, StageDao};
 use crate::infrastructure::database::database::Database;
+use crate::infrastructure::http::gitdebt_client::GitdebtClient;
 use crate::infrastructure::http::github_api_client::GitHubApiClientFactoryImpl;
-use crate::infrastructure::http::oss_insight_client::OssInsightClient;
 use crate::infrastructure::storage::compressed_file_storage::CompressedFileStorage;
 use crate::infrastructure::storage::file_storage::FileStorage;
 use crate::infrastructure::terminal::TerminalComponent;
@@ -37,7 +37,7 @@ shaku::module! {
         components = [
             FileStorage,
             CompressedFileStorage,
-            OssInsightClient,
+            GitdebtClient,
             GitHubApiClientFactoryImpl,
             Database,
             ChallengeDao,

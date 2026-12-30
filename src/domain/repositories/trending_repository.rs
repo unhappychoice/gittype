@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use crate::infrastructure::http::oss_insight_client::OssInsightClientInterface;
+use crate::infrastructure::http::gitdebt_client::GitdebtClientInterface;
 use crate::infrastructure::storage::file_storage::{FileStorage, FileStorageInterface};
 use crate::Result;
 
@@ -12,10 +12,8 @@ use crate::Result;
 pub struct TrendingRepositoryInfo {
     pub repo_name: String,
     pub primary_language: Option<String>,
-    pub description: Option<String>,
-    pub stars: String,
-    pub forks: String,
-    pub total_score: String,
+    pub stars: u64,
+    pub stars_gained: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -42,7 +40,7 @@ pub struct TrendingRepository {
     #[shaku(default)]
     ttl_seconds: u64,
     #[shaku(inject)]
-    oss_insight_client: Arc<dyn OssInsightClientInterface>,
+    gitdebt_client: Arc<dyn GitdebtClientInterface>,
     #[shaku(inject)]
     file_storage: Arc<dyn FileStorageInterface>,
 }
@@ -54,12 +52,12 @@ impl TrendingRepository {
     pub fn new_for_test(
         cache_dir: PathBuf,
         ttl_seconds: u64,
-        oss_insight_client: Arc<dyn OssInsightClientInterface>,
+        gitdebt_client: Arc<dyn GitdebtClientInterface>,
     ) -> Self {
         Self {
             cache_dir,
             ttl_seconds,
-            oss_insight_client,
+            gitdebt_client,
             file_storage: Arc::new(FileStorage::new()),
         }
     }
@@ -157,24 +155,9 @@ impl TrendingRepository {
         language: Option<&str>,
         period: &str,
     ) -> Result<Vec<TrendingRepositoryInfo>> {
-        let trending_repos = self
-            .oss_insight_client
+        self.gitdebt_client
             .fetch_trending_repositories(language, period)
-            .await?;
-
-        let repositories = trending_repos
-            .into_iter()
-            .map(|repo| TrendingRepositoryInfo {
-                repo_name: repo.repo_name,
-                primary_language: repo.primary_language,
-                description: repo.description,
-                stars: repo.stars,
-                forks: repo.forks,
-                total_score: repo.total_score,
-            })
-            .collect();
-
-        Ok(repositories)
+            .await
     }
 
     fn effective_cache_dir(&self) -> PathBuf {
