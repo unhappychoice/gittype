@@ -68,3 +68,35 @@ fn render_truncates_long_fields_and_uses_missing_value_fallbacks() {
     assert!(text.contains("(Unknown)"));
     assert!(text.contains("100 stars (+10)"));
 }
+
+#[test]
+fn render_keeps_the_star_gain_visible_on_a_narrow_terminal() {
+    let colors = default_colors();
+    let backend = TestBackend::new(66, 6);
+    let mut terminal = Terminal::new(backend).unwrap();
+    let mut list_state = ListState::default();
+    let repositories = vec![TrendingRepositoryInfo {
+        repo_name: "owner/repository-with-a-long-name".to_string(),
+        primary_language: Some("TypeScript".to_string()),
+        stars: 85000,
+        stars_gained: 120,
+    }];
+
+    terminal
+        .draw(|frame| {
+            RepositoryListView::render(
+                frame,
+                Rect::new(0, 0, 66, 6),
+                &repositories,
+                &mut list_state,
+                &colors,
+            );
+        })
+        .unwrap();
+
+    let text = buffer_text(terminal.backend().buffer());
+
+    assert!(text.contains("..."));
+    assert!(text.contains("(TypeScript)"));
+    assert!(text.contains("85000 stars (+120)"));
+}
