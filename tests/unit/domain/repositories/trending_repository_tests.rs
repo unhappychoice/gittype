@@ -1,7 +1,7 @@
 use gittype::domain::repositories::trending_repository::{
     TrendingRepository, TrendingRepositoryInfo, TrendingRepositoryInterface,
 };
-use gittype::infrastructure::http::oss_insight_client::OssInsightClientInterface;
+use gittype::infrastructure::http::gitdebt_client::GitdebtClientInterface;
 use gittype::presentation::di::AppModule;
 use gittype::{GitTypeError, Result};
 use shaku::HasComponent;
@@ -17,10 +17,8 @@ fn create_test_trending_info(repo_name: &str, language: Option<&str>) -> Trendin
     TrendingRepositoryInfo {
         repo_name: repo_name.to_string(),
         primary_language: language.map(|s| s.to_string()),
-        description: Some("Test repository description".to_string()),
-        stars: "100".to_string(),
-        forks: "50".to_string(),
-        total_score: "150".to_string(),
+        stars: 100,
+        stars_gained: 15,
     }
 }
 
@@ -62,13 +60,8 @@ fn test_trending_repository_info_creation() {
 
     assert_eq!(info.repo_name, "test/repo");
     assert_eq!(info.primary_language, Some("rust".to_string()));
-    assert_eq!(
-        info.description,
-        Some("Test repository description".to_string())
-    );
-    assert_eq!(info.stars, "100");
-    assert_eq!(info.forks, "50");
-    assert_eq!(info.total_score, "150");
+    assert_eq!(info.stars, 100);
+    assert_eq!(info.stars_gained, 15);
 }
 
 #[test]
@@ -90,12 +83,12 @@ fn test_trending_repository_info_clone() {
 }
 
 #[derive(Debug)]
-struct FakeOssInsightClient {
+struct FakeGitdebtClient {
     result: std::result::Result<Vec<TrendingRepositoryInfo>, String>,
 }
 
 #[async_trait::async_trait]
-impl OssInsightClientInterface for FakeOssInsightClient {
+impl GitdebtClientInterface for FakeGitdebtClient {
     async fn fetch_trending_repositories(
         &self,
         _language: Option<&str>,
@@ -105,7 +98,7 @@ impl OssInsightClientInterface for FakeOssInsightClient {
     }
 }
 
-fn repository_with_client(client: FakeOssInsightClient) -> TrendingRepository {
+fn repository_with_client(client: FakeGitdebtClient) -> TrendingRepository {
     TrendingRepository::new_for_test(PathBuf::from("unused-cache-dir"), 60, Arc::new(client))
 }
 
@@ -113,16 +106,14 @@ fn trending_info_with_rust(repo_name: &str) -> TrendingRepositoryInfo {
     TrendingRepositoryInfo {
         repo_name: repo_name.to_string(),
         primary_language: Some("Rust".to_string()),
-        description: Some("A test repository".to_string()),
-        stars: "42".to_string(),
-        forks: "7".to_string(),
-        total_score: "49".to_string(),
+        stars: 42,
+        stars_gained: 7,
     }
 }
 
 #[tokio::test]
 async fn get_trending_repositories_returns_fresh_api_data() {
-    let repository = repository_with_client(FakeOssInsightClient {
+    let repository = repository_with_client(FakeGitdebtClient {
         result: Ok(vec![trending_info_with_rust("owner/repo")]),
     });
 
@@ -138,7 +129,7 @@ async fn get_trending_repositories_returns_fresh_api_data() {
 
 #[tokio::test]
 async fn get_trending_repositories_returns_empty_vec_when_api_fails() {
-    let repository = repository_with_client(FakeOssInsightClient {
+    let repository = repository_with_client(FakeGitdebtClient {
         result: Err("service unavailable".to_string()),
     });
 

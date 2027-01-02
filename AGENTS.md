@@ -27,7 +27,7 @@ src/
 │   ├── database/     # rusqlite + DAOs + migrations
 │   ├── storage/      # FileStorage / CompressedFileStorage (with test-mocks)
 │   ├── git/          # git2 wrappers
-│   ├── http/         # reqwest-based clients (GitHub, OSS Insight)
+│   ├── http/         # reqwest-based clients (GitHub, gitdebt)
 │   ├── logging.rs    # log4rs setup + error/panic file logging
 │   └── terminal.rs   # ratatui terminal factory (real TTY only)
 └── presentation/

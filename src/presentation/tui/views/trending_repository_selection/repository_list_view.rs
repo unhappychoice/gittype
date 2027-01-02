@@ -8,9 +8,30 @@ use ratatui::{
     Frame,
 };
 
+const NAME_MAX_WIDTH: usize = 35;
+const NAME_MIN_WIDTH: usize = 20;
+// Borders and padding, the rank ("10. ") and the language column.
+const FIXED_WIDTH: usize = 4 + 4 + 13;
+
 pub struct RepositoryListView;
 
 impl RepositoryListView {
+    fn stats(repo: &TrendingRepositoryInfo) -> String {
+        format!("{} stars (+{})", repo.stars, repo.stars_gained)
+    }
+
+    // The name column gives way first, so the star gain stays visible on narrow terminals.
+    fn name_width(area: Rect, repositories: &[TrendingRepositoryInfo]) -> usize {
+        let stats_width = repositories
+            .iter()
+            .map(|repo| Self::stats(repo).len())
+            .max()
+            .unwrap_or(0);
+        (area.width as usize)
+            .saturating_sub(FIXED_WIDTH + stats_width)
+            .clamp(NAME_MIN_WIDTH, NAME_MAX_WIDTH)
+    }
+
     pub fn render(
         frame: &mut Frame,
         area: Rect,
@@ -18,27 +39,19 @@ impl RepositoryListView {
         list_state: &mut ListState,
         colors: &Colors,
     ) {
+        let name_width = Self::name_width(area, repositories);
         let items: Vec<ListItem> = repositories
             .iter()
             .enumerate()
             .map(|(i, repo)| {
                 let language = repo.primary_language.as_deref().unwrap_or("Unknown");
-                let description = repo.description.as_deref().unwrap_or("No description");
 
                 // Truncate repository name if too long (safe for UTF-8)
-                let truncated_repo_name = if repo.repo_name.chars().count() > 35 {
-                    let truncated: String = repo.repo_name.chars().take(32).collect();
+                let truncated_repo_name = if repo.repo_name.chars().count() > name_width {
+                    let truncated: String = repo.repo_name.chars().take(name_width - 3).collect();
                     format!("{}...", truncated)
                 } else {
                     repo.repo_name.clone()
-                };
-
-                // Truncate description if too long (safe for UTF-8)
-                let truncated_desc = if description.chars().count() > 50 {
-                    let truncated: String = description.chars().take(47).collect();
-                    format!("{}...", truncated)
-                } else {
-                    description.to_string()
                 };
 
                 let line_spans = vec![
@@ -47,7 +60,7 @@ impl RepositoryListView {
                         Style::default().fg(colors.text_secondary()),
                     ),
                     Span::styled(
-                        format!("{:<35}", truncated_repo_name),
+                        format!("{:<name_width$}", truncated_repo_name),
                         Style::default()
                             .fg(colors.text())
                             .add_modifier(Modifier::BOLD),
@@ -56,7 +69,10 @@ impl RepositoryListView {
                         format!("{:>12} ", format!("({})", language)),
                         Style::default().fg(colors.success()),
                     ),
-                    Span::styled(truncated_desc, Style::default().fg(colors.text_secondary())),
+                    Span::styled(
+                        Self::stats(repo),
+                        Style::default().fg(colors.text_secondary()),
+                    ),
                 ];
 
                 ListItem::new(Line::from(line_spans))

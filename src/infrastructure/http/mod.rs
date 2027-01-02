@@ -1,5 +1,5 @@
+pub mod gitdebt_client;
 pub mod github_api_client;
-pub mod oss_insight_client;
 
+pub use gitdebt_client::GitdebtClient;
 pub use github_api_client::{GitHubApiClient, GitHubRelease};
-pub use oss_insight_client::OssInsightClient;

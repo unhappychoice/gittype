@@ -15,18 +15,12 @@ fn default_colors() -> Colors {
     Colors::new(ColorScheme::from_theme_file(&theme, &ColorMode::Dark))
 }
 
-fn repository(
-    repo_name: &str,
-    primary_language: Option<&str>,
-    description: Option<&str>,
-) -> TrendingRepositoryInfo {
+fn repository(repo_name: &str, primary_language: Option<&str>) -> TrendingRepositoryInfo {
     TrendingRepositoryInfo {
         repo_name: repo_name.to_string(),
         primary_language: primary_language.map(str::to_string),
-        description: description.map(str::to_string),
-        stars: "100".to_string(),
-        forks: "10".to_string(),
-        total_score: "200".to_string(),
+        stars: 100,
+        stars_gained: 10,
     }
 }
 
@@ -52,9 +46,8 @@ fn render_truncates_long_fields_and_uses_missing_value_fallbacks() {
         repository(
             "owner/repository-name-that-is-far-longer-than-the-column",
             Some("Rust"),
-            Some("A description that is intentionally longer than the list view allows"),
         ),
-        repository("owner/no-metadata", None, None),
+        repository("owner/no-metadata", None),
     ];
 
     terminal
@@ -72,7 +65,38 @@ fn render_truncates_long_fields_and_uses_missing_value_fallbacks() {
     let text = buffer_text(terminal.backend().buffer());
 
     assert!(text.contains("owner/repository-name-that-is-fa..."));
-    assert!(text.contains("A description that is intentionally longer than..."));
     assert!(text.contains("(Unknown)"));
-    assert!(text.contains("No description"));
+    assert!(text.contains("100 stars (+10)"));
+}
+
+#[test]
+fn render_keeps_the_star_gain_visible_on_a_narrow_terminal() {
+    let colors = default_colors();
+    let backend = TestBackend::new(66, 6);
+    let mut terminal = Terminal::new(backend).unwrap();
+    let mut list_state = ListState::default();
+    let repositories = vec![TrendingRepositoryInfo {
+        repo_name: "owner/repository-with-a-long-name".to_string(),
+        primary_language: Some("TypeScript".to_string()),
+        stars: 85000,
+        stars_gained: 120,
+    }];
+
+    terminal
+        .draw(|frame| {
+            RepositoryListView::render(
+                frame,
+                Rect::new(0, 0, 66, 6),
+                &repositories,
+                &mut list_state,
+                &colors,
+            );
+        })
+        .unwrap();
+
+    let text = buffer_text(terminal.backend().buffer());
+
+    assert!(text.contains("..."));
+    assert!(text.contains("(TypeScript)"));
+    assert!(text.contains("85000 stars (+120)"));
 }
